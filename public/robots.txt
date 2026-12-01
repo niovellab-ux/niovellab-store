@@ -1,0 +1,9 @@
+# robots.txt — Niovel Lab
+# Allow the public storefront, keep internal/admin areas out of the index.
+
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /orders
+
+Sitemap: https://niovellab.com/sitemap.xml
