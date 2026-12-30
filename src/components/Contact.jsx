@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Mail, Send } from 'lucide-react'; // Instagram ahiya thi kadhi nakhyu che
+import { Mail, Send, MapPin, Clock } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Reveal from './Reveal';
+import { businessInfo } from '../data/policies';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
 
@@ -24,20 +25,34 @@ const InstagramIcon = ({ className }) => (
 );
 
 const contactRows = [
-  { 
-    Icon: Mail, 
-    label: 'Email Us', 
-    value: 'niovellab@gmail.com', 
-    href: 'mailto:niovellab@gmail.com',
-    external: false
+  {
+    Icon: Mail,
+    label: 'Email Support',
+    value: businessInfo.email,
+    href: `mailto:${businessInfo.email}`,
+    external: false,
   },
   {
-    Icon: InstagramIcon, // Have aa custom icon use thase
+    Icon: InstagramIcon,
     label: 'Instagram',
-    value: '@niovellab',
-    href: 'https://instagram.com/niovellab',
-    external: true
-  }
+    value: businessInfo.instagram,
+    href: businessInfo.instagramUrl,
+    external: true,
+  },
+  {
+    Icon: MapPin,
+    label: 'Location',
+    value: businessInfo.location,
+    href: null,
+    external: false,
+  },
+  {
+    Icon: Clock,
+    label: 'Support Hours',
+    value: businessInfo.workingHours,
+    href: null,
+    external: false,
+  },
 ];
 
 const emptyForm = { name: '', phone: '', email: '', message: '' };
@@ -50,9 +65,8 @@ const Contact = () => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    // Phone number ma matra aakda (numbers) type thava dese
     if (name === 'phone' && !/^\d*$/.test(value)) return;
-    
+
     setForm((prev) => ({ ...prev, [name]: value }));
     setErrors((prev) => (prev[name] ? { ...prev, [name]: undefined } : prev));
   };
@@ -61,8 +75,9 @@ const Contact = () => {
     const errs = {};
     if (!form.name.trim()) errs.name = 'Name is required';
     if (!/^[6-9]\d{9}$/.test(form.phone.trim())) errs.phone = 'Valid 10-digit mobile number required';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       errs.email = 'Valid email required';
+    }
     if (!form.message.trim()) errs.message = 'Please type your message';
     return errs;
   };
@@ -98,42 +113,57 @@ const Contact = () => {
 
   return (
     <section id="contact" className="scroll-mt-24 bg-white section-shell section-y">
-      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 md:gap-14 lg:grid-cols-2 lg:gap-20 items-center">
-        
-        {/* — Left: details (Text & Socials) — */}
+      <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-6 md:gap-14 lg:grid-cols-2 lg:gap-20">
+        {/* — Left: Business Contact Details — */}
         <Reveal>
           <div className="text-center lg:text-left">
             <p className="type-eyebrow mb-2 md:mb-3">Get in Touch</p>
-            <h2 className="type-h2 mb-4">
-              We're Here to Help
-            </h2>
-            <p className="type-body mb-8 md:mb-12 mx-auto lg:mx-0 max-w-sm">
-              Got a question about your order or the product? Message us directly and we'll get back to you soon.
+            <h2 className="type-h2 mb-4">We&apos;re Here to Help</h2>
+            <p className="type-body mx-auto mb-8 max-w-sm md:mb-10 lg:mx-0">
+              Got a question about your order, delivery, or product usage? Write to{' '}
+              <strong className="text-ink">{businessInfo.tradeName}</strong> and we&apos;ll reply
+              to your email promptly.
             </p>
 
-            <ul className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-6 sm:gap-10">
+            <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6">
               {contactRows.map(({ Icon, label, value, href, external }) => (
-                <li key={label} className="group flex flex-col items-center lg:items-start gap-3">
-                  <a
-                    href={href}
-                    target={external ? "_blank" : undefined}
-                    rel={external ? "noopener noreferrer" : undefined}
-                    className="btn-icon btn-icon-outline shadow-sm transition-transform duration-300 group-hover:scale-110 group-hover:border-ink group-hover:shadow-[0_8px_20px_rgba(0,0,0,0.12)]"
-                  >
-                    <Icon className="h-5 w-5 text-ink transition-transform duration-300 group-hover:scale-110" aria-hidden="true" />
-                  </a>
-                  <div className="text-center lg:text-left">
-                    <span className="type-eyebrow block">
-                      {label}
-                    </span>
+                <li
+                  key={label}
+                  className="group flex flex-col items-center gap-2.5 lg:items-start"
+                >
+                  {href ? (
                     <a
                       href={href}
-                      target={external ? "_blank" : undefined}
-                      rel={external ? "noopener noreferrer" : undefined}
-                      className="type-body-sm font-semibold text-ink transition-colors hover:text-muted"
+                      target={external ? '_blank' : undefined}
+                      rel={external ? 'noopener noreferrer' : undefined}
+                      aria-label={label}
+                      className="btn-icon btn-icon-outline shadow-sm transition-transform duration-300 group-hover:scale-110 group-hover:border-ink group-hover:shadow-[0_8px_20px_rgba(0,0,0,0.12)]"
                     >
-                      {value}
+                      <Icon
+                        className="h-5 w-5 text-ink transition-transform duration-300 group-hover:scale-110"
+                        aria-hidden="true"
+                      />
                     </a>
+                  ) : (
+                    <span className="btn-icon btn-icon-outline cursor-default shadow-sm">
+                      <Icon className="h-5 w-5 text-ink" aria-hidden="true" />
+                    </span>
+                  )}
+
+                  <div className="text-center lg:text-left">
+                    <span className="type-eyebrow block">{label}</span>
+                    {href ? (
+                      <a
+                        href={href}
+                        target={external ? '_blank' : undefined}
+                        rel={external ? 'noopener noreferrer' : undefined}
+                        className="type-body-sm font-semibold text-ink transition-colors hover:text-muted"
+                      >
+                        {value}
+                      </a>
+                    ) : (
+                      <span className="type-body-sm font-semibold text-ink">{value}</span>
+                    )}
                   </div>
                 </li>
               ))}
@@ -143,46 +173,46 @@ const Contact = () => {
 
         {/* — Right: Modern Enquiry Form — */}
         <Reveal delay={0.2}>
-          <motion.div 
+          <motion.div
             whileHover={{ y: -5 }}
-            transition={{ type: "spring", stiffness: 300, damping: 20 }}
-            className="card-shell relative rounded-[2.5rem] md:p-10 shadow-[0_15px_50px_rgba(0,0,0,0.06)]"
+            transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+            className="card-shell relative rounded-[2.5rem] shadow-[0_15px_50px_rgba(0,0,0,0.06)] md:p-10"
           >
             {/* Soft background glow behind form */}
-            <div className="absolute -inset-1 rounded-[3rem] bg-gradient-to-br from-mist to-line -z-10 blur-xl opacity-60" />
+            <div className="absolute -inset-1 -z-10 rounded-[3rem] bg-gradient-to-br from-mist to-line opacity-60 blur-xl" />
 
             <AnimatePresence mode="wait">
               {status === 'success' ? (
-                <motion.div 
+                <motion.div
                   key="success"
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.95 }}
-                  className="flex flex-col items-center justify-center py-12 md:py-16 text-center"
+                  className="flex flex-col items-center justify-center py-12 text-center md:py-16"
                 >
                   <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-mist">
                     <Send className="h-8 w-8 text-ink" />
                   </div>
                   <h3 className="type-h3 mb-2">Message Sent</h3>
                   <p className="type-body max-w-xs">
-                    Thanks for writing in. We'll reply to your email within one working day.
+                    Thanks for writing in. We&apos;ll reply to your email within one working day.
                   </p>
                   <button
                     type="button"
                     onClick={() => setStatus('idle')}
-                    className="btn btn-outline border-2 mt-8"
+                    className="btn btn-outline mt-8 border-2"
                   >
                     Send Another
                   </button>
                 </motion.div>
               ) : (
-                <motion.form 
+                <motion.form
                   key="form"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  onSubmit={handleSubmit} 
-                  className="space-y-3 sm:space-y-4" 
+                  onSubmit={handleSubmit}
+                  className="space-y-3 sm:space-y-4"
                   noValidate
                 >
                   <div>
@@ -195,7 +225,11 @@ const Contact = () => {
                       onChange={handleChange}
                       className={inputClass('name')}
                     />
-                    {errors.name && <p className="mt-1.5 px-2 text-[11px] font-semibold text-red-500">{errors.name}</p>}
+                    {errors.name && (
+                      <p className="mt-1.5 px-2 text-[11px] font-semibold text-red-500">
+                        {errors.name}
+                      </p>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
@@ -209,7 +243,11 @@ const Contact = () => {
                         onChange={handleChange}
                         className={inputClass('email')}
                       />
-                      {errors.email && <p className="mt-1.5 px-2 text-[11px] font-semibold text-red-500">{errors.email}</p>}
+                      {errors.email && (
+                        <p className="mt-1.5 px-2 text-[11px] font-semibold text-red-500">
+                          {errors.email}
+                        </p>
+                      )}
                     </div>
                     <div>
                       <input
@@ -222,7 +260,11 @@ const Contact = () => {
                         onChange={handleChange}
                         className={inputClass('phone')}
                       />
-                      {errors.phone && <p className="mt-1.5 px-2 text-[11px] font-semibold text-red-500">{errors.phone}</p>}
+                      {errors.phone && (
+                        <p className="mt-1.5 px-2 text-[11px] font-semibold text-red-500">
+                          {errors.phone}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -236,11 +278,18 @@ const Contact = () => {
                       onChange={handleChange}
                       className={`${inputClass('message')} resize-none`}
                     />
-                    {errors.message && <p className="mt-1.5 px-2 text-[11px] font-semibold text-red-500">{errors.message}</p>}
+                    {errors.message && (
+                      <p className="mt-1.5 px-2 text-[11px] font-semibold text-red-500">
+                        {errors.message}
+                      </p>
+                    )}
                   </div>
 
                   {status === 'error' && (
-                    <p role="alert" className="rounded-[10px] bg-red-50 px-4 py-3 text-[11px] font-semibold text-red-600">
+                    <p
+                      role="alert"
+                      className="rounded-[10px] bg-red-50 px-4 py-3 text-[11px] font-semibold text-red-600"
+                    >
                       {serverError}
                     </p>
                   )}

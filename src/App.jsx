@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import TrustStrip from './components/TrustStrip';
@@ -10,7 +10,10 @@ import Contact from './components/Contact';
 import Footer from './components/Footer';
 import StickyCart from './components/StickyCart';
 import CheckoutModal from './components/CheckoutModal';
+import OrdersDashboard from './components/OrdersDashboard';
+import PolicyPage from './components/PolicyPage';
 import { MAX_ORDER_QUANTITY } from './data/product';
+import { getPolicyByPath, normalizePathname } from './data/policies';
 
 export function getStoredUser() {
   try {
@@ -58,11 +61,42 @@ const clampQuantity = (val) =>
   Math.min(MAX_ORDER_QUANTITY, Math.max(1, Math.round(Number(val) || 1)));
 
 function App() {
+  const [pathname, setPathname] = useState(() =>
+    normalizePathname(typeof window !== 'undefined' ? window.location.pathname : '/'),
+  );
   const [quantity, setQuantityState] = useState(1);
   const [cartCount, setCartCount] = useState(0);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [stickyCartVisible, setStickyCartVisible] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
+
+  const navigate = useCallback((toPath) => {
+    const target = normalizePathname(toPath);
+    if (typeof window !== 'undefined' && normalizePathname(window.location.pathname) !== target) {
+      window.history.pushState({}, '', target);
+    }
+    setPathname(target);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setPathname(normalizePathname(window.location.pathname));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  // Support direct /contact-us visits by smoothly scrolling to the Contact section
+  useEffect(() => {
+    if (pathname === '/contact-us' || pathname === '/contact') {
+      const id = setTimeout(() => {
+        document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+      }, 150);
+      return () => clearTimeout(id);
+    }
+    return undefined;
+  }, [pathname]);
 
   const setQuantity = useCallback((next) => {
     setQuantityState((prev) => {
@@ -78,7 +112,6 @@ function App() {
   }, []);
 
   // Guest Checkout: open CheckoutModal immediately without forcing Google login.
-  // If the customer already signed in via Google, CheckoutModal pre-fills their Name & Email automatically.
   const openCheckout = useCallback((requestedQty) => {
     if (typeof requestedQty === 'number' && Number.isFinite(requestedQty)) {
       setQuantityState(clampQuantity(requestedQty));
@@ -88,6 +121,18 @@ function App() {
 
   const closeCheckout = useCallback(() => setIsCheckoutOpen(false), []);
 
+  // 1. Admin Dashboard route (/admin or /orders)
+  if (pathname === '/admin' || pathname === '/orders') {
+    return <OrdersDashboard />;
+  }
+
+  // 2. Dedicated Razorpay-compliant Legal Policy routes
+  const activePolicy = getPolicyByPath(pathname);
+  if (activePolicy) {
+    return <PolicyPage policy={activePolicy} onNavigate={navigate} />;
+  }
+
+  // 3. Main Storefront
   return (
     <div id="top" className="min-h-screen">
       <Navbar
@@ -112,7 +157,7 @@ function App() {
         <Contact />
       </main>
 
-      <Footer stickyCartVisible={stickyCartVisible} />
+      <Footer stickyCartVisible={stickyCartVisible} onNavigate={navigate} />
 
       <StickyCart
         onBuyNow={openCheckout}

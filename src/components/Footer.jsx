@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, Mail, ExternalLink } from 'lucide-react';
+import { useState } from 'react';
+import { Mail, ExternalLink, MapPin, Clock } from 'lucide-react';
 import { productData } from '../data/product';
+import { businessInfo, policyPages } from '../data/policies';
 
 // — Brand / social icons (inline SVGs since lucide-react has no brand glyphs) —
 const InstagramIcon = (props) => (
@@ -15,67 +15,32 @@ const quickLinks = [
   { label: 'Science', href: '#science' },
   { label: 'How to Use', href: '#how-to-use' },
   { label: 'Reviews', href: '#reviews' },
-  { label: 'Contact', href: '#contact' },
+  { label: 'Contact Us', href: '#contact' },
 ];
-
-const supportItems = [
-  { key: 'privacy', label: 'Privacy Policy' },
-  { key: 'terms', label: 'Terms & Conditions' },
-  { key: 'shipping', label: 'Shipping Policy' },
-  { key: 'returns', label: 'Returns & Refunds' },
-  { key: 'disclaimer', label: 'Disclaimer' },
-];
-
-const supportContent = {
-  privacy: {
-    title: 'Privacy Policy',
-    text: 'We collect only the details needed to process and deliver your order — your name, phone number, email, and verified shipping address. Payments are processed securely through Razorpay; we never store your card or UPI details. Your personal information is never sold, rented, or shared with third parties for marketing. For any data queries, write to us at niovellab@gmail.com.',
-  },
-  terms: {
-    title: 'Terms & Conditions',
-    text: 'By ordering from our website, you agree to provide accurate delivery and contact details. All prices are listed in Indian Rupees (INR) inclusive of applicable taxes. All orders on niovellab.com are 100% prepaid with free shipping across India. If you prefer Cash on Delivery (COD), you can order directly from our official Amazon or Flipkart listings. We reserve the right to cancel orders with incomplete addresses or unverified contact details. All content and product formulations on this site belong to Niovel Lab and are governed by the laws of India.',
-  },
-  shipping: {
-    title: 'Shipping Policy',
-    text: 'All prepaid orders placed on niovellab.com ship free across India. Orders are packed and dispatched within 24–48 hours (excluding Sundays and public holidays). Standard delivery takes 3–6 business days across India depending on your verified pincode. Once dispatched, your tracking details are shared via email.',
-  },
-  returns: {
-    title: 'Returns & Refund Policy',
-    text: 'Due to hygiene and safety standards in skincare, we follow a strict No-Return and No-Exchange policy once an order is delivered. However, if your product arrives damaged, leaking, or you receive the wrong item, please email us at niovellab@gmail.com within 48 hours of delivery with a clear unboxing video and order ID. Once verified, we will send a free replacement or issue a full refund to your original payment method within 5–7 business days.',
-  },
-  disclaimer: {
-    title: 'Disclaimer',
-    text: 'Skincare works differently for everyone, and individual results may vary. Always do a patch test on your inner arm 24 hours before full-face use. Stop using the product immediately if irritation occurs. For external use only. Consult a dermatologist if you have an active skin condition, or if you are pregnant or nursing.',
-  },
-};
 
 // Only list active, verified social accounts (no dead '#' links).
 const socialLinks = [
-  { label: 'Instagram', href: 'https://instagram.com/niovellab', Icon: InstagramIcon },
+  { label: 'Instagram', href: businessInfo.instagramUrl, Icon: InstagramIcon },
 ];
 
 const currentYear = new Date().getFullYear();
 
-const Footer = ({ stickyCartVisible = false }) => {
-  const [activeModal, setActiveModal] = useState(null);
+const Footer = ({ stickyCartVisible = false, onNavigate }) => {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
-
-  // Close the active support modal with the Escape key.
-  useEffect(() => {
-    if (!activeModal) return undefined;
-    const onKey = (e) => {
-      if (e.key === 'Escape') setActiveModal(null);
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [activeModal]);
 
   const handleSubscribe = (e) => {
     e.preventDefault();
     if (!email.trim()) return;
     setSubscribed(true);
     setEmail('');
+  };
+
+  const handlePolicyLinkClick = (e, path) => {
+    if (!onNavigate) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    onNavigate(path);
   };
 
   return (
@@ -140,7 +105,7 @@ const Footer = ({ stickyCartVisible = false }) => {
       <div className="relative border-t border-graphite">
         <div className="section-shell py-12 md:py-20">
           <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-12 lg:gap-8">
-            {/* About Us */}
+            {/* About Us & Business Info */}
             <div className="space-y-5 lg:col-span-4">
               <h3 className="font-serif text-xl font-bold tracking-widest text-white sm:text-2xl">
                 NIOVEL LAB
@@ -149,24 +114,23 @@ const Footer = ({ stickyCartVisible = false }) => {
                 Honest, targeted skincare made with proven actives. Gentle on your skin barrier, tough
                 on dark spots.
               </p>
-              <ul className="type-body-sm space-y-2 text-faint">
-                <li>
+              <ul className="type-body-sm space-y-2.5 text-faint">
+                <li className="flex items-center gap-2">
+                  <MapPin className="h-4 w-4 shrink-0 text-white/80" aria-hidden="true" />
+                  <span>{businessInfo.location}</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Mail className="h-4 w-4 shrink-0 text-white/80" aria-hidden="true" />
                   <a
-                    href="mailto:niovellab@gmail.com"
+                    href={`mailto:${businessInfo.email}`}
                     className="transition-colors hover:text-white"
                   >
-                    niovellab@gmail.com
+                    {businessInfo.email}
                   </a>
                 </li>
-                <li>
-                  <a
-                    href="https://instagram.com/niovellab"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="transition-colors hover:text-white"
-                  >
-                    @niovellab
-                  </a>
+                <li className="flex items-center gap-2">
+                  <Clock className="h-4 w-4 shrink-0 text-white/80" aria-hidden="true" />
+                  <span>{businessInfo.workingHours}</span>
                 </li>
               </ul>
             </div>
@@ -185,19 +149,19 @@ const Footer = ({ stickyCartVisible = false }) => {
               </ul>
             </div>
 
-            {/* Support */}
+            {/* Policies — real crawlable <a href="/..."> URLs for Razorpay & SEO */}
             <div className="space-y-5 lg:col-span-3">
-              <h4 className="type-eyebrow text-white">Support</h4>
+              <h4 className="type-eyebrow text-white">Policies &amp; Support</h4>
               <ul className="type-body-sm space-y-3">
-                {supportItems.map((item) => (
+                {policyPages.map((item) => (
                   <li key={item.key}>
-                    <button
-                      type="button"
-                      onClick={() => setActiveModal(item.key)}
+                    <a
+                      href={item.path}
+                      onClick={(e) => handlePolicyLinkClick(e, item.path)}
                       className="text-faint transition-colors hover:text-white"
                     >
                       {item.label}
-                    </button>
+                    </a>
                   </li>
                 ))}
               </ul>
@@ -256,7 +220,7 @@ const Footer = ({ stickyCartVisible = false }) => {
               {productData.safetyNote}
             </p>
             <p className="type-meta tracking-wide">
-              © {currentYear} Niovel Lab. All rights reserved.
+              © {currentYear} {businessInfo.tradeName} • {businessInfo.location}. All rights reserved.
             </p>
           </div>
         </div>
@@ -264,7 +228,7 @@ const Footer = ({ stickyCartVisible = false }) => {
 
       {/* Floating email button — lifts above the sticky cart bar when visible */}
       <a
-        href="mailto:niovellab@gmail.com"
+        href={`mailto:${businessInfo.email}`}
         aria-label="Email Niovel Lab"
         title="Email Niovel Lab"
         className={`fixed right-6 z-40 flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-black text-white shadow-lg transition-transform hover:scale-110 active:scale-95 ${
@@ -273,45 +237,6 @@ const Footer = ({ stickyCartVisible = false }) => {
       >
         <Mail className="h-7 w-7" />
       </a>
-
-      {/* Support modal */}
-      <AnimatePresence>
-        {activeModal && (
-          <motion.div
-            className="modal-backdrop items-center justify-center p-4"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setActiveModal(null)}
-          >
-            <motion.div
-              className="modal-panel relative flex max-h-[85vh] w-full max-w-md flex-col p-5 text-ink shadow-xl sm:p-8"
-              initial={{ scale: 0.95, opacity: 0, y: 12 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 12 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                type="button"
-                onClick={() => setActiveModal(null)}
-                aria-label="Close"
-                className="btn-icon btn-icon-plain absolute right-2 top-2 sm:right-3 sm:top-3"
-              >
-                <X className="h-5 w-5" />
-              </button>
-              <div className="overflow-y-auto overscroll-contain">
-                <h3 className="type-h3 mb-4 pr-10">
-                  {supportContent[activeModal].title}
-                </h3>
-                <p className="type-body">
-                  {supportContent[activeModal].text}
-                </p>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </footer>
   );
 };
