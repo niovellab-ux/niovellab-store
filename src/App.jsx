@@ -10,29 +10,79 @@ import Contact from './components/Contact';
 import Footer from './components/Footer';
 import StickyCart from './components/StickyCart';
 import CheckoutModal from './components/CheckoutModal';
+import { MAX_ORDER_QUANTITY } from './data/product';
+
+export function getStoredUser() {
+  try {
+    const raw = localStorage.getItem('niovel_user');
+    if (!raw) return null;
+
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') {
+      localStorage.removeItem('niovel_user');
+      return null;
+    }
+
+    const email = typeof parsed.email === 'string' ? parsed.email.trim() : '';
+    const name = typeof parsed.name === 'string' ? parsed.name.trim() : '';
+
+    if (!email || !email.includes('@') || !name) {
+      localStorage.removeItem('niovel_user');
+      return null;
+    }
+
+    if (parsed.exp && Number.isFinite(Number(parsed.exp))) {
+      const expiryMs = Number(parsed.exp) < 1e12 ? Number(parsed.exp) * 1000 : Number(parsed.exp);
+      if (Date.now() >= expiryMs) {
+        localStorage.removeItem('niovel_user');
+        return null;
+      }
+    }
+
+    return {
+      ...parsed,
+      name,
+      email,
+    };
+  } catch {
+    try {
+      localStorage.removeItem('niovel_user');
+    } catch {
+      // Ignore storage cleanup errors
+    }
+    return null;
+  }
+}
+
+const clampQuantity = (val) =>
+  Math.min(MAX_ORDER_QUANTITY, Math.max(1, Math.round(Number(val) || 1)));
 
 function App() {
-  const [quantity, setQuantity] = useState(1);
+  const [quantity, setQuantityState] = useState(1);
   const [cartCount, setCartCount] = useState(0);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [stickyCartVisible, setStickyCartVisible] = useState(false);
-  
-  // Navu: Login Modal State illi thegedukollona
   const [showLoginModal, setShowLoginModal] = useState(false);
 
-  const addToCart = useCallback((qty = 1) => {
-    setCartCount((count) => count + qty);
+  const setQuantity = useCallback((next) => {
+    setQuantityState((prev) => {
+      const computed = typeof next === 'function' ? next(prev) : next;
+      return clampQuantity(computed);
+    });
   }, []);
 
-  const openCheckout = useCallback(() => {
-    const savedUser = localStorage.getItem('niovel_user');
-    
-    if (!savedUser) {
-      // Alert thegedu, neeraavaagi Login Modal open maaduttiddeve
-      setShowLoginModal(true);
-      return; 
+  const addToCart = useCallback((qty = 1) => {
+    const safeQty = clampQuantity(qty);
+    setQuantityState(safeQty);
+    setCartCount((count) => Math.min(MAX_ORDER_QUANTITY, count + safeQty));
+  }, []);
+
+  // Guest Checkout: open CheckoutModal immediately without forcing Google login.
+  // If the customer already signed in via Google, CheckoutModal pre-fills their Name & Email automatically.
+  const openCheckout = useCallback((requestedQty) => {
+    if (typeof requestedQty === 'number' && Number.isFinite(requestedQty)) {
+      setQuantityState(clampQuantity(requestedQty));
     }
-    
     setIsCheckoutOpen(true);
   }, []);
 
@@ -40,10 +90,9 @@ function App() {
 
   return (
     <div id="top" className="min-h-screen">
-      {/* Navu: Navbar ge login modal props pass maaduttiddeve */}
-      <Navbar 
-        cartCount={cartCount} 
-        onCartClick={openCheckout} 
+      <Navbar
+        cartCount={cartCount}
+        onCartClick={() => openCheckout()}
         showLoginModal={showLoginModal}
         setShowLoginModal={setShowLoginModal}
       />
@@ -72,7 +121,12 @@ function App() {
         onVisibleChange={setStickyCartVisible}
       />
 
-      <CheckoutModal isOpen={isCheckoutOpen} onClose={closeCheckout} quantity={quantity} />
+      <CheckoutModal
+        isOpen={isCheckoutOpen}
+        onClose={closeCheckout}
+        quantity={quantity}
+        setQuantity={setQuantity}
+      />
     </div>
   );
 }

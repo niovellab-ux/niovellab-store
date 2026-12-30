@@ -13,6 +13,10 @@
     background-color: #ffffff;
     color: #111111;
     @apply font-sans antialiased;
+    /* Safety net against stray horizontal scroll from decorative layers.
+       `clip` (not `hidden`) avoids creating a scroll container, so the sticky
+       header keeps working as expected. */
+    overflow-x: clip;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -28,6 +32,157 @@
   :focus-visible {
     outline: 2px solid #111111;
     outline-offset: 2px;
+  }
+}
+
+/* =========================================================================
+   Shared mobile-first design system.
+   Single source of truth for layout rhythm, typography and controls so every
+   component stays visually consistent between phone and desktop.
+   Mobile values are the base; `sm:` / `md:` / `lg:` progressively restore the
+   roomier desktop treatment.
+   ========================================================================= */
+@layer components {
+  /* ---------- Layout rhythm ---------- */
+  .section-shell {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-12;
+  }
+
+  .section-y {
+    @apply py-9 sm:py-14 md:py-20;
+  }
+
+  .section-y-tight {
+    @apply py-6 sm:py-9 md:py-12;
+  }
+
+  .card-shell {
+    @apply rounded-2xl border border-line bg-white p-4 sm:p-6 md:p-8;
+  }
+
+  /* ---------- Typography scale ---------- */
+  .type-display {
+    @apply font-serif font-bold tracking-tight text-ink;
+    @apply text-[28px] leading-[1.12] sm:text-5xl lg:text-[64px];
+  }
+
+  .type-h2 {
+    @apply font-serif font-bold tracking-tight text-ink;
+    @apply text-[23px] leading-tight sm:text-3xl md:text-4xl;
+  }
+
+  .type-h3 {
+    @apply font-serif font-bold tracking-tight text-ink;
+    @apply text-base sm:text-xl md:text-2xl;
+  }
+
+  .type-h4 {
+    @apply font-serif font-bold text-ink;
+    @apply text-[15px] sm:text-lg;
+  }
+
+  .type-eyebrow {
+    @apply text-[10px] font-bold uppercase tracking-[0.22em] text-subtle sm:text-xs sm:tracking-[0.25em];
+  }
+
+  .type-body {
+    @apply text-[13px] leading-relaxed text-muted sm:text-sm md:text-base;
+  }
+
+  .type-body-sm {
+    @apply text-[12px] leading-relaxed text-muted sm:text-[13px];
+  }
+
+  .type-meta {
+    @apply text-[11px] text-subtle sm:text-xs;
+  }
+
+  .type-price {
+    @apply font-serif font-bold leading-none text-ink;
+    @apply text-[26px] sm:text-4xl md:text-5xl;
+  }
+
+  .type-badge {
+    @apply text-[9px] font-bold uppercase tracking-wider sm:text-[10px];
+  }
+
+  /* ---------- Buttons: one shared height, radius and label scale ---------- */
+  .btn {
+    @apply inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full;
+    @apply min-h-[42px] px-4 text-[11px] font-bold uppercase tracking-widest sm:min-h-[44px] sm:px-6 sm:text-xs;
+    @apply transition-all duration-200 active:scale-[0.98];
+    @apply disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  /* Solid black primary CTA */
+  .btn-primary {
+    @apply border border-ink bg-ink text-white hover:bg-charcoal;
+  }
+
+  /* Outlined secondary — fills on hover */
+  .btn-outline {
+    @apply border border-ink bg-transparent text-ink hover:bg-ink hover:text-white;
+  }
+
+  /* Low-emphasis button on white surfaces */
+  .btn-quiet {
+    @apply border border-line bg-white text-ink hover:border-edge hover:bg-mist;
+  }
+
+  /* Outlined button placed on a dark/black surface */
+  .btn-on-dark {
+    @apply border border-white/30 bg-transparent text-white hover:bg-white hover:text-ink;
+  }
+
+  .btn-block {
+    @apply w-full;
+  }
+
+  /* Square icon-only button (matches .btn height on mobile and desktop) */
+  .btn-icon {
+    @apply inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border transition-all duration-200 active:scale-95 sm:h-11 sm:w-11;
+  }
+
+  .btn-icon-outline {
+    @apply border-line bg-white text-ink hover:border-ink hover:bg-mist;
+  }
+
+  .btn-icon-plain {
+    @apply border-transparent bg-transparent text-ink hover:bg-mist;
+  }
+
+  /* Compact pill used for filters, tabs and scrollable chip rows */
+  .pill {
+    @apply inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full;
+    @apply min-h-[30px] px-3 text-[10px] font-bold uppercase tracking-wider sm:min-h-[34px] sm:px-3.5 sm:text-[11px];
+    @apply transition-all duration-200;
+  }
+
+  .pill-outline {
+    @apply border border-line bg-white text-ink hover:border-ink;
+  }
+
+  .pill-active {
+    @apply border border-ink bg-ink text-white;
+  }
+
+  /* ---------- Form controls ---------- */
+  .field {
+    @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-[13px] text-ink sm:py-3 sm:text-sm;
+    @apply placeholder:text-faint transition-colors focus:border-ink focus:outline-none;
+  }
+
+  .field-label {
+    @apply mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-muted sm:text-[11px];
+  }
+
+  /* ---------- Overlays ---------- */
+  .modal-backdrop {
+    @apply fixed inset-0 z-[100] flex bg-ink/60 backdrop-blur-sm;
+  }
+
+  .modal-panel {
+    @apply w-full rounded-2xl border border-line bg-white;
   }
 }
 

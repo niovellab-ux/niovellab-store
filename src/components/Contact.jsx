@@ -94,24 +94,20 @@ const Contact = () => {
   };
 
   const inputClass = (field) =>
-    `w-full rounded-[14px] border px-4 py-3.5 text-sm text-[#111111] placeholder:text-[#A1A1AA] transition-colors focus:outline-none focus:ring-1 bg-white shadow-sm ${
-      errors[field]
-        ? 'border-red-400 focus:border-red-400 focus:ring-red-300'
-        : 'border-[#D4D4D8] focus:border-[#111111] focus:ring-[#111111]'
-    }`;
+    `field ${errors[field] ? 'border-red-400 focus:border-red-400' : ''}`;
 
   return (
-    <section id="contact" className="scroll-mt-24 bg-white px-4 py-16 sm:px-6 md:py-28 lg:px-8">
-      <div className="mx-auto grid max-w-6xl gap-10 md:gap-14 lg:grid-cols-2 lg:gap-20 items-center">
+    <section id="contact" className="scroll-mt-24 bg-white section-shell section-y">
+      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 md:gap-14 lg:grid-cols-2 lg:gap-20 items-center">
         
         {/* — Left: details (Text & Socials) — */}
         <Reveal>
           <div className="text-center lg:text-left">
-            <p className="mb-2 md:mb-3 text-[10px] md:text-xs font-bold uppercase tracking-[0.3em] text-[#71717A]">Get in Touch</p>
-            <h2 className="mb-4 font-serif text-3xl md:text-5xl font-bold text-[#111111]">
+            <p className="type-eyebrow mb-2 md:mb-3">Get in Touch</p>
+            <h2 className="type-h2 mb-4">
               We're Here to Help
             </h2>
-            <p className="mb-8 md:mb-12 mx-auto lg:mx-0 max-w-sm text-[13px] md:text-sm leading-relaxed text-[#52525B] font-medium">
+            <p className="type-body mb-8 md:mb-12 mx-auto lg:mx-0 max-w-sm">
               Got a question about your order or the product? Message us directly and we'll get back to you soon.
             </p>
 
@@ -122,19 +118,19 @@ const Contact = () => {
                     href={href}
                     target={external ? "_blank" : undefined}
                     rel={external ? "noopener noreferrer" : undefined}
-                    className="flex h-14 w-14 items-center justify-center rounded-[1.25rem] bg-white border border-[#E4E4E7] text-[#111111] shadow-sm transition-all duration-300 group-hover:scale-110 group-hover:border-[#111111] group-hover:shadow-[0_8px_20px_rgba(0,0,0,0.12)]"
+                    className="btn-icon btn-icon-outline shadow-sm transition-transform duration-300 group-hover:scale-110 group-hover:border-ink group-hover:shadow-[0_8px_20px_rgba(0,0,0,0.12)]"
                   >
-                    <Icon className="h-6 w-6 text-[#111111] transition-transform duration-300 group-hover:scale-110" aria-hidden="true" />
+                    <Icon className="h-5 w-5 text-ink transition-transform duration-300 group-hover:scale-110" aria-hidden="true" />
                   </a>
                   <div className="text-center lg:text-left">
-                    <span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[#71717A]">
+                    <span className="type-eyebrow block">
                       {label}
                     </span>
                     <a
                       href={href}
                       target={external ? "_blank" : undefined}
                       rel={external ? "noopener noreferrer" : undefined}
-                      className="text-[13px] font-semibold text-[#111111] transition-colors hover:text-[#52525B]"
+                      className="type-body-sm font-semibold text-ink transition-colors hover:text-muted"
                     >
                       {value}
                     </a>
@@ -150,10 +146,10 @@ const Contact = () => {
           <motion.div 
             whileHover={{ y: -5 }}
             transition={{ type: "spring", stiffness: 300, damping: 20 }}
-            className="relative rounded-[2.5rem] border border-[#E4E4E7] bg-white p-6 md:p-10 shadow-[0_15px_50px_rgba(0,0,0,0.06)]"
+            className="card-shell relative rounded-[2.5rem] md:p-10 shadow-[0_15px_50px_rgba(0,0,0,0.06)]"
           >
             {/* Soft background glow behind form */}
-            <div className="absolute -inset-1 rounded-[3rem] bg-gradient-to-br from-[#F4F4F5] to-[#E4E4E7] -z-10 blur-xl opacity-60" />
+            <div className="absolute -inset-1 rounded-[3rem] bg-gradient-to-br from-mist to-line -z-10 blur-xl opacity-60" />
 
             <AnimatePresence mode="wait">
               {status === 'success' ? (
@@ -164,17 +160,17 @@ const Contact = () => {
                   exit={{ opacity: 0, scale: 0.95 }}
                   className="flex flex-col items-center justify-center py-12 md:py-16 text-center"
                 >
-                  <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[#F4F4F5]">
-                    <Send className="h-8 w-8 text-[#111111]" />
+                  <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-mist">
+                    <Send className="h-8 w-8 text-ink" />
                   </div>
-                  <h3 className="mb-2 font-serif text-2xl font-bold text-[#111111]">Message Sent</h3>
-                  <p className="max-w-xs text-[13px] md:text-sm text-[#52525B] font-medium">
+                  <h3 className="type-h3 mb-2">Message Sent</h3>
+                  <p className="type-body max-w-xs">
                     Thanks for writing in. We'll reply to your email within one working day.
                   </p>
                   <button
                     type="button"
                     onClick={() => setStatus('idle')}
-                    className="mt-8 rounded-full border-2 border-[#111111] px-8 py-3 text-xs font-bold uppercase tracking-widest text-[#111111] transition-colors hover:bg-[#111111] hover:text-white"
+                    className="btn btn-outline border-2 mt-8"
                   >
                     Send Another
                   </button>
@@ -186,7 +182,7 @@ const Contact = () => {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   onSubmit={handleSubmit} 
-                  className="space-y-4" 
+                  className="space-y-3 sm:space-y-4" 
                   noValidate
                 >
                   <div>
@@ -202,7 +198,7 @@ const Contact = () => {
                     {errors.name && <p className="mt-1.5 px-2 text-[11px] font-semibold text-red-500">{errors.name}</p>}
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
                     <div>
                       <input
                         type="email"
@@ -252,7 +248,7 @@ const Contact = () => {
                   <button
                     type="submit"
                     disabled={status === 'loading'}
-                    className="flex w-full items-center justify-center gap-2 rounded-full bg-[#111111] py-4 md:py-4.5 text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-60 mt-2"
+                    className="btn btn-primary btn-block mt-2 disabled:cursor-not-allowed"
                   >
                     {status === 'loading' ? (
                       <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />

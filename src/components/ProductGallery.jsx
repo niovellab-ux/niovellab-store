@@ -1,138 +1,260 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Play, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Play, Pause, Volume2, VolumeX, ChevronLeft, ChevronRight } from 'lucide-react';
 import { productData } from '../data/product';
 
-// Build the gallery straight from the real product media (hero + 2–7 webp + video).
-// The video is identified by its .mp4 extension; its poster/thumbnail reuses the hero shot.
-const heroImage = productData.images[0];
-const mediaData = productData.images.map((src, index) => {
-  const isVideo = src.endsWith('.mp4');
+// Use the dedicated slider images (1.jpg to 6.jpg) so hero.png stays exclusive to the Hero section.
+const heroPoster = productData.heroImage || productData.images?.[0];
+const sliderSource =
+  Array.isArray(productData.galleryImages) && productData.galleryImages.length > 0
+    ? productData.galleryImages
+    : (productData.images || []).slice(1);
+
+const mediaData = sliderSource.map((src, index) => {
+  const isVideo = typeof src === 'string' && src.toLowerCase().endsWith('.mp4');
   return {
     id: index,
     type: isVideo ? 'video' : 'image',
     src,
-    thumb: isVideo ? heroImage : src,
+    thumb: isVideo ? heroPoster : src,
   };
 });
 
+const SWIPE_THRESHOLD_PX = 45;
+
 const ProductGallery = () => {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [isHovered, setIsHovered] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(true);
+  const [isMuted, setIsMuted] = useState(true);
 
-  // Auto-play the gallery slowly
+  const videoRef = useRef(null);
+  const touchStartX = useRef(null);
+  const touchEndX = useRef(null);
+
+  const totalSlides = mediaData.length;
+  const currentMedia = mediaData[activeIndex] || mediaData[0];
+  const isVideoSlide = currentMedia?.type === 'video';
+
+  const handleNext = useCallback(() => {
+    if (totalSlides <= 1) return;
+    setActiveIndex((prev) => (prev + 1) % totalSlides);
+  }, [totalSlides]);
+
+  const handlePrev = useCallback(() => {
+    if (totalSlides <= 1) return;
+    setActiveIndex((prev) => (prev === 0 ? totalSlides - 1 : prev - 1));
+  }, [totalSlides]);
+
+  // Auto-advance images slowly; pause when user hovers/touches or watches a video slide
   useEffect(() => {
-    if (isHovered) return;
-    const timer = setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % mediaData.length);
-    }, 5000);
+    if (isPaused || isVideoSlide || totalSlides <= 1) return undefined;
+    const timer = setInterval(handleNext, 5000);
     return () => clearInterval(timer);
-  }, [isHovered]);
+  }, [isPaused, isVideoSlide, totalSlides, handleNext]);
 
-  const handleNext = () => {
-    setActiveIndex((prev) => (prev + 1) % mediaData.length);
+  // Reset video playback state whenever switching onto a video slide
+  useEffect(() => {
+    if (isVideoSlide) {
+      setIsVideoPlaying(true);
+    }
+  }, [isVideoSlide]);
+
+  if (!currentMedia) return null;
+
+  const toggleVideoPlay = () => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    if (vid.paused) {
+      vid.play().catch(() => {});
+      setIsVideoPlaying(true);
+    } else {
+      vid.pause();
+      setIsVideoPlaying(false);
+    }
   };
 
-  const handlePrev = () => {
-    setActiveIndex((prev) => (prev === 0 ? mediaData.length - 1 : prev - 1));
+  const toggleVideoMute = () => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    vid.muted = !vid.muted;
+    setIsMuted(vid.muted);
+  };
+
+  // Mobile swipe handlers
+  const handleTouchStart = (e) => {
+    setIsPaused(true);
+    touchEndX.current = null;
+    touchStartX.current = e.targetTouches[0].clientX;
+  };
+
+  const handleTouchMove = (e) => {
+    touchEndX.current = e.targetTouches[0].clientX;
+  };
+
+  const handleTouchEnd = () => {
+    if (touchStartX.current !== null && touchEndX.current !== null) {
+      const distance = touchStartX.current - touchEndX.current;
+      if (distance > SWIPE_THRESHOLD_PX) {
+        handleNext();
+      } else if (distance < -SWIPE_THRESHOLD_PX) {
+        handlePrev();
+      }
+    }
+    touchStartX.current = null;
+    touchEndX.current = null;
+    setIsPaused(false);
   };
 
   return (
-    <section className="w-full bg-white py-16 overflow-hidden">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6">
-        
+    <section className="section-y w-full overflow-x-clip bg-white" aria-label="Product gallery">
+      <div className="section-shell max-w-3xl">
         {/* Modern Minimal Header */}
-        <div className="mb-10 text-center flex flex-col items-center">
-          <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#71717A] mb-3">
-            Pure Formulation
-          </span>
-          <h2 className="font-serif text-3xl md:text-4xl lg:text-5xl font-bold text-[#111111] tracking-tight">
-            The Texture & Results
-          </h2>
+        <div className="mb-6 flex flex-col items-center text-center sm:mb-10">
+          <span className="type-eyebrow mb-2 sm:mb-3">Pure Formulation</span>
+          <h2 className="type-h2 lg:text-5xl">The Texture &amp; Results</h2>
         </div>
 
-        {/* Cinematic Main View */}
-        <div 
-          className="relative w-full aspect-[4/5] sm:aspect-square md:aspect-[16/10] rounded-[2rem] md:rounded-[3rem] overflow-hidden shadow-2xl bg-[#F4F4F5] group"
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => setIsHovered(false)}
-        >
-          {/* Main Image/Video with Crossfade Animation */}
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeIndex}
-              initial={{ opacity: 0, scale: 1.05 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} // Apple-like spring easing
-              className="absolute inset-0 bg-[#F4F4F5]"
+        {/* 1:1 Square Frame — matches square product infographics with zero cropping on mobile & desktop */}
+        <div className="mx-auto w-full max-w-[540px] md:max-w-[620px]">
+          <div
+            className="group relative aspect-square w-full overflow-hidden rounded-2xl border border-line bg-white shadow-[0_14px_40px_rgba(0,0,0,0.08)] sm:rounded-3xl"
+            onMouseEnter={() => setIsPaused(true)}
+            onMouseLeave={() => setIsPaused(false)}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+          >
+            {/* Slide Counter Badge */}
+            <div className="pointer-events-none absolute right-3 top-3 z-20 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold tracking-wider text-white backdrop-blur-md sm:right-4 sm:top-4">
+              {activeIndex + 1} / {totalSlides}
+            </div>
+
+            {/* Main 1:1 Image/Video — object-contain guarantees zero text or edge clipping */}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeIndex}
+                initial={{ opacity: 0, scale: 0.985 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.985 }}
+                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                className="absolute inset-0 flex items-center justify-center bg-white"
+              >
+                {isVideoSlide ? (
+                  <div className="relative h-full w-full">
+                    <video
+                      ref={videoRef}
+                      src={currentMedia.src}
+                      poster={heroPoster}
+                      autoPlay
+                      loop
+                      muted={isMuted}
+                      playsInline
+                      onPlay={() => setIsVideoPlaying(true)}
+                      onPause={() => setIsVideoPlaying(false)}
+                      onClick={toggleVideoPlay}
+                      className="h-full w-full cursor-pointer object-contain bg-white"
+                    />
+
+                    {/* Clean Video Play/Pause & Mute Controls */}
+                    <div className="absolute left-3 top-3 z-20 flex items-center gap-2 sm:left-4 sm:top-4">
+                      <button
+                        type="button"
+                        onClick={toggleVideoPlay}
+                        aria-label={isVideoPlaying ? 'Pause product video' : 'Play product video'}
+                        className="flex h-9 items-center gap-1.5 rounded-full border border-white/40 bg-black/65 px-3 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-black/85"
+                      >
+                        {isVideoPlaying ? (
+                          <>
+                            <Pause className="h-3.5 w-3.5" /> Pause
+                          </>
+                        ) : (
+                          <>
+                            <Play className="h-3.5 w-3.5 fill-white" /> Play
+                          </>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={toggleVideoMute}
+                        aria-label={isMuted ? 'Unmute product video' : 'Mute product video'}
+                        className="flex h-9 w-9 items-center justify-center rounded-full border border-white/40 bg-black/65 text-white backdrop-blur-md transition hover:bg-black/85"
+                      >
+                        {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <img
+                    src={currentMedia.src}
+                    alt={`Niovel Lab Intensive Dark Spot Gel-Cream — product view ${activeIndex + 1}`}
+                    loading={activeIndex === 0 ? 'eager' : 'lazy'}
+                    decoding="async"
+                    className="h-full w-full object-contain"
+                  />
+                )}
+              </motion.div>
+            </AnimatePresence>
+
+            {/* Navigation Arrows */}
+            <button
+              type="button"
+              onClick={handlePrev}
+              aria-label="Previous product media"
+              className="absolute left-2.5 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white/85 text-ink shadow-md backdrop-blur-md transition-all duration-200 hover:scale-105 hover:bg-ink hover:text-white sm:left-3.5 sm:h-10 sm:w-10"
             >
-              {mediaData[activeIndex].type === 'video' ? (
-                <video
-                  src={mediaData[activeIndex].src}
-                  poster={heroImage}
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                  controls
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <img
-                  src={mediaData[activeIndex].src}
-                  alt={`Niovel Lab Intensive Dark Spot Gel-Cream — product view ${activeIndex + 1}`}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-full w-full object-cover"
-                />
-              )}
-            </motion.div>
-          </AnimatePresence>
+              <ChevronLeft className="h-5 w-5" />
+            </button>
 
-          {/* Elegant Overlay Gradient for better contrast at bottom */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
+            <button
+              type="button"
+              onClick={handleNext}
+              aria-label="Next product media"
+              className="absolute right-2.5 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white/85 text-ink shadow-md backdrop-blur-md transition-all duration-200 hover:scale-105 hover:bg-ink hover:text-white sm:right-3.5 sm:h-10 sm:w-10"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+          </div>
 
-          {/* Navigation Arrows (Desktop Hover) */}
-          <button 
-            onClick={handlePrev}
-            className="absolute left-4 top-1/2 -translate-y-1/2 h-12 w-12 rounded-full bg-black/30 backdrop-blur-md border border-white/40 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-black/60 hover:scale-110 hidden md:flex z-10"
-          >
-            <ChevronLeft className="h-6 w-6 ml-1" />
-          </button>
-          
-          <button 
-            onClick={handleNext}
-            className="absolute right-4 top-1/2 -translate-y-1/2 h-12 w-12 rounded-full bg-black/30 backdrop-blur-md border border-white/40 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-black/60 hover:scale-110 hidden md:flex z-10"
-          >
-            <ChevronRight className="h-6 w-6 mr-1" />
-          </button>
-
-          {/* Floating Glassmorphism Thumbnail Dock */}
-          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 w-full max-w-[90%] md:max-w-max">
-            <div className="flex items-center gap-2 p-2 bg-white/80 backdrop-blur-xl border border-white/60 rounded-full shadow-[0_10px_40px_rgba(0,0,0,0.12)] overflow-x-auto scrollbar-hide">
+          {/* Clean Thumbnail Strip BELOW the square image so zero infographic text is ever covered */}
+          <div className="mt-4 flex justify-center sm:mt-5">
+            <div
+              role="tablist"
+              aria-label="Product gallery thumbnails"
+              className="flex max-w-full items-center gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-2.5"
+            >
               {mediaData.map((item, index) => {
                 const isActive = activeIndex === index;
+                const label =
+                  item.type === 'video'
+                    ? 'Show product video'
+                    : `Show product image ${index + 1} of ${totalSlides}`;
                 return (
                   <button
                     key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-label={label}
+                    aria-selected={isActive}
+                    aria-current={isActive ? 'true' : undefined}
                     onClick={() => setActiveIndex(index)}
-                    className={`relative flex-shrink-0 h-12 w-12 md:h-14 md:w-14 rounded-full overflow-hidden transition-all duration-300 ${
-                      isActive 
-                        ? 'ring-2 ring-[#111111] ring-offset-2 ring-offset-transparent scale-100 shadow-md' 
-                        : 'opacity-60 hover:opacity-100 hover:scale-105 scale-90'
+                    className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border bg-white p-0.5 transition-all sm:h-16 sm:w-16 ${
+                      isActive
+                        ? 'border-ink opacity-100 shadow-md ring-2 ring-ink ring-offset-1'
+                        : 'border-line opacity-65 hover:border-ink/50 hover:opacity-100'
                     }`}
                   >
                     <img
                       src={item.thumb}
                       alt={
                         item.type === 'video'
-                          ? 'Niovel Lab Intensive Dark Spot Gel-Cream — product video'
-                          : `Niovel Lab Intensive Dark Spot Gel-Cream — gallery image ${index + 1}`
+                          ? 'Niovel Lab Intensive Dark Spot Gel-Cream — product video thumbnail'
+                          : `Niovel Lab Intensive Dark Spot Gel-Cream — gallery thumbnail ${index + 1}`
                       }
                       loading="lazy"
                       decoding="async"
-                      className="h-full w-full object-cover"
+                      className="h-full w-full rounded-lg object-contain"
                     />
                     {item.type === 'video' && (
                       <div className="absolute inset-0 flex items-center justify-center bg-black/25">
@@ -146,7 +268,6 @@ const ProductGallery = () => {
               })}
             </div>
           </div>
-
         </div>
       </div>
     </section>
